@@ -28,6 +28,7 @@ export class AuthSessionService {
     if (user.isLocked) throw new ForbiddenError("Too many failed attempts. Reset your password to unlock this account.");
     if (!user.has_validated_email) throw new BadRequestError("Please verify your email before signing in");
     if (user.googleId && !user.password) throw new BadRequestError("Please sign in with Google");
+    if (!user.password) throw new BadRequestError("This account has no password yet. Use Forgot password to set one.");
 
     const isMatch = await comparePassword(password, user.password as string);
 
