@@ -14,6 +14,7 @@ import * as driverSchemas from "../utils/types/driverValidatorSchema";
 import * as earningsSchemas from "../utils/types/earningsValidatorSchema";
 import * as hireSchemas from "../utils/types/hireValidatorSchema";
 import * as notificationSchemas from "../utils/types/notificationValidatorSchema";
+import * as partnerSchemas from "../utils/types/partnerValidatorSchema";
 import * as referralSchemas from "../utils/types/referralValidatorSchema";
 import * as requestSchemas from "../utils/types/requestValidatorSchema";
 import * as ticketSchemas from "../utils/types/ticketValidatorSchema";
@@ -65,6 +66,7 @@ const ZOD_SCHEMAS = new Map(
     earningsSchemas,
     hireSchemas,
     notificationSchemas,
+    partnerSchemas,
     referralSchemas,
     requestSchemas,
     ticketSchemas,

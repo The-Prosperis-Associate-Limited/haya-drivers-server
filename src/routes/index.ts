@@ -7,6 +7,7 @@ import { clientRouter } from "./client";
 import { createDocsRouter } from "./docsRoutes";
 import { driverRouter } from "./driver";
 import { notificationRouter } from "./notificationRoutes";
+import { partnerRouter } from "./partnerRoutes";
 import { pricingRouter } from "./pricingRoutes";
 import { pushRouter } from "./pushRoutes";
 import { shortlistReplyRouter } from "./shortlistReplyRoutes";
@@ -26,6 +27,7 @@ export const registerRoutes = (app: Application) => {
   app.use("/api/analytics", analyticsRouter);
   app.use("/api/pricing", pricingRouter);
   app.use("/api/shortlist-replies", shortlistReplyRouter);
+  app.use("/api/partners", partnerRouter);
   app.use("/api/docs", createDocsRouter(app));
 
   app.use("*", (_req: Request, res: Response) => {
