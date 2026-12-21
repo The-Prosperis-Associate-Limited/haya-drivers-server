@@ -1,6 +1,7 @@
 import type { $Enums } from "../../generated/prisma/client";
 import { DriverProfileRepository } from "../../repositories/driver/driverProfile.repository";
 import type { OnboardingInsightsInput } from "../../utils/types/clientValidatorSchema";
+import { percentile } from "../../utils/rateMarket";
 
 const CATEGORY_TO_DRIVER_TYPES: Partial<Record<$Enums.ClientDriverCategory, $Enums.DriverType[]>> = {
   PRIVATE: ["PRIVATE_DRIVER"],
@@ -14,8 +15,6 @@ const IGNORED_PLACE_WORDS = new Set(["state", "city", "nigeria", "area", "the", 
 
 const places = (location?: string) =>
   [...new Set((location ?? "").split(/[,/]+|\s+-\s+/).map(part => part.trim()).filter(part => part.length >= 3 && !IGNORED_PLACE_WORDS.has(part.toLowerCase())))].slice(0, 4);
-
-const percentile = (sorted: number[], ratio: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * ratio)))];
 
 export class ClientOnboardingInsightsService {
   private driverProfileRepo = new DriverProfileRepository();

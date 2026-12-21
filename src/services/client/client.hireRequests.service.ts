@@ -1,4 +1,5 @@
 import { HireRequestRepository } from "../../repositories/booking/hireRequest.repository";
+import { StaffingRequestRepository } from "../../repositories/booking/staffingRequest.repository";
 import { DriverProfileRepository } from "../../repositories/driver/driverProfile.repository";
 import { UserRepository } from "../../repositories/user/user.repository";
 import { CloudinaryService } from "../shared/cloudinary.service";
@@ -30,13 +31,17 @@ export const orgPaymentAccount = () => ({
 */
 export class ClientHireRequestsService {
   private hireRepo = new HireRequestRepository();
+  private staffingRequestRepo = new StaffingRequestRepository();
   private driverProfileRepo = new DriverProfileRepository();
   private userRepo = new UserRepository();
   private shortlistInviteService = new ShortlistInviteService();
   private cloudinaryService = new CloudinaryService();
   private notificationService = new NotificationService();
 
-  async create(clientId: string, data: CreateHireRequestInput) {
+  async create(clientId: string, input: CreateHireRequestInput) {
+    const { staffing_request, ...data } = input;
+    const staffingRequestId = staffing_request ? await this.ownedStaffingRequestId(clientId, staffing_request) : undefined;
+
     if (data.driverId) {
       const driverProfile = await this.driverProfileRepo.findByUserId(data.driverId, { verification_status: true, is_discoverable: true, open_to_work: true });
 
@@ -52,6 +57,7 @@ export class ClientHireRequestsService {
     const request = await this.hireRepo.create({
       ...data,
       clientId,
+      staffingRequestId,
       reference: generateReference("HRQ"),
       // A named driver is the first shortlisted candidate, on the same reply window as one an admin adds.
       ...(data.driverId && { assignments: { create: { driverId: data.driverId, respond_by: shortlistRespondBy() } } }),
@@ -174,6 +180,15 @@ export class ClientHireRequestsService {
         }),
       ),
     );
+  }
+
+  private async ownedStaffingRequestId(clientId: string, reference: string) {
+    const request = await this.staffingRequestRepo.findByReference(reference);
+
+    if (!request) throw new NotFoundError("Posted request not found");
+    if (request.clientId !== clientId) throw new ForbiddenError("That posted request belongs to another client");
+
+    return request.id;
   }
 
   private async requireOwn(clientId: string, reference: string) {

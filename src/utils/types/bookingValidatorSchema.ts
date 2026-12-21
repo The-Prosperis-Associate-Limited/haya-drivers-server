@@ -40,8 +40,27 @@ export const driverSearchSchema = z.object({
   budget_min: z.coerce.number().int().min(0).optional(),
   budget_max: z.coerce.number().int().min(0).optional(),
   min_trust_score: z.coerce.number().int().min(0).max(100).optional(),
+  sort: z.enum(["best", "rate_low", "rate_high", "experience"]).optional().default("best"),
+});
+
+const DRIVER_TYPES = ["CORPORATE_DRIVER", "PRIVATE_DRIVER", "LOGISTICS_DRIVER", "RIDE_HAILING_DRIVER", "HEAVY_DUTY_DRIVER"] as const;
+
+export const driverFacetsSchema = z.object({
+  driver_type: z.enum(DRIVER_TYPES).optional(),
+  state: z.string().trim().min(1).optional(),
+  city: z.string().trim().min(1).optional(),
+  budget_max: z.coerce.number().int().min(0).optional(),
+});
+
+export const driverSearchAlertSchema = z.object({
+  driver_type: z.enum(DRIVER_TYPES).optional(),
+  state: z.string().trim().min(1).max(60).optional(),
+  city: z.string().trim().min(1).max(80).optional(),
+  budget_max: z.coerce.number().int().min(0).optional(),
 });
 
 export type JobRequestFilterInput = z.infer<typeof jobRequestFilterSchema>;
 export type ReviewBookingInput = z.infer<typeof reviewBookingSchema>;
 export type DriverSearchInput = z.infer<typeof driverSearchSchema>;
+export type DriverFacetsInput = z.infer<typeof driverFacetsSchema>;
+export type DriverSearchAlertInput = z.infer<typeof driverSearchAlertSchema>;

@@ -92,12 +92,17 @@ model HireRequest {
 
   invoice HireInvoice?
 
+  // The posted request this hire filled, when the client hired from its matches.
+  staffingRequestId String?
+  staffing_request  StaffingRequest? @relation(fields: [staffingRequestId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([clientId, createdAt])
   @@index([driverId, createdAt])
+  @@index([staffingRequestId])
 }
 
 model HireInvoice {

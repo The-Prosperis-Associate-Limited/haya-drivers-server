@@ -7,7 +7,8 @@ import { generateReference } from "../../utils/reference";
 import { queueEmail } from "../../workers/globalEmailQueueHandler";
 import { JOB_KEY } from "../../workers/jobKeys";
 import { NotificationService } from "./notification.service";
-import type { CreateTicketInput, TicketCommentInput } from "../../utils/types/ticketValidatorSchema";
+import type { CreateTicketInput, TicketCommentInput, TicketListQuery } from "../../utils/types/ticketValidatorSchema";
+import { TICKET_GROUPS, lastMessageOf } from "../../utils/ticketThread";
 
 const { CLIENT_URL } = process.env;
 
@@ -32,12 +33,14 @@ export class TicketService {
     return ticket;
   }
 
-  async listForUser(userId: string, query: Record<string, unknown>) {
-    const pagination = parsePagination(query);
+  async listForUser(userId: string, query: TicketListQuery, pagination: { page: number; limit: number }) {
+    const statuses = query.status ? [query.status] : query.group ? TICKET_GROUPS[query.group] : undefined;
 
-    const { tickets, total } = await this.ticketRepo.findForCreator(userId, { ...pagination, status: query.status as $Enums.TicketStatus | undefined });
+    const { tickets, total } = await this.ticketRepo.findForCreator(userId, { ...pagination, statuses, q: query.q || undefined });
 
-    return paginate(tickets, total, pagination);
+    const rows = tickets.map(({ comments, ...ticket }) => ({ ...ticket, ...lastMessageOf(ticket.status, comments) }));
+
+    return paginate(rows, total, pagination);
   }
 
   async listAll(query: Record<string, unknown>) {
@@ -76,6 +79,10 @@ export class TicketService {
     const is_internal = role === "ADMIN" ? data.is_internal : false;
 
     const comment = await this.ticketRepo.addComment({ ticketId: ticket.id, authorId, message: data.message, is_internal });
+
+    if (ticket.creatorId === authorId && (ticket.status === "RESOLVED" || ticket.status === "CLOSED")) {
+      await this.ticketRepo.update(ticket.id, { status: "OPEN", resolved_at: null });
+    }
 
     if (!is_internal && ticket.creatorId !== authorId) {
       await this.notificationService.notify({

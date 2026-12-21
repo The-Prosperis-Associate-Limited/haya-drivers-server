@@ -6,6 +6,7 @@ const requests = new ClientRequestsController();
 
 clientRequestsRouter.post("/", requests.create);
 clientRequestsRouter.get("/", requests.list);
+clientRequestsRouter.get("/summary", requests.summary);
 clientRequestsRouter.patch("/:reference/close", requests.close);
 clientRequestsRouter.get("/:reference/matches", requests.matches);
 

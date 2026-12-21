@@ -8,6 +8,7 @@ const hires = new ClientHiresController();
 const salary = new ClientSalaryController();
 
 clientHiresRouter.get("/", hires.list);
+clientHiresRouter.get("/summary", hires.summary);
 clientHiresRouter.get("/:reference", hires.get);
 clientHiresRouter.get("/:reference/attendance", hires.attendance);
 clientHiresRouter.post("/:reference/attendance/:id/flag", hires.flagAttendance);

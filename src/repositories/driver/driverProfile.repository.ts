@@ -1,6 +1,53 @@
 import type { $Enums, Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../helper/prisma";
 
+export type DriverSearchSort = "best" | "rate_low" | "rate_high" | "experience";
+
+export interface DriverSearchFilters {
+  driver_type?: $Enums.DriverType;
+  licence_class?: $Enums.LicenceClass;
+  country?: string;
+  state?: string;
+  city?: string;
+  budget_min?: number;
+  budget_max?: number;
+  min_trust_score?: number;
+  search?: string;
+  approved_since?: Date;
+}
+
+const SEARCH_ORDER: Record<DriverSearchSort, Prisma.DriverProfileOrderByWithRelationInput[]> = {
+  best: [{ trust_score: "desc" }],
+  rate_low: [{ expected_monthly_rate: { sort: "asc", nulls: "last" } }, { trust_score: "desc" }],
+  rate_high: [{ expected_monthly_rate: { sort: "desc", nulls: "last" } }, { trust_score: "desc" }],
+  experience: [{ years_of_experience: { sort: "desc", nulls: "last" } }, { trust_score: "desc" }],
+};
+
+export const driverSearchWhere = (filters: DriverSearchFilters): Prisma.DriverProfileWhereInput => {
+  const { driver_type, licence_class, country, state, city, budget_min, budget_max, min_trust_score, search, approved_since } = filters;
+  const user: Prisma.UserWhereInput = { account_status: "ACTIVE" };
+
+  if (country) user.country = country;
+  if (state) user.state_of_residence = state;
+  if (city) user.city = { equals: city, mode: "insensitive" };
+  if (search) user.OR = [{ first_name: { contains: search, mode: "insensitive" } }, { last_name: { contains: search, mode: "insensitive" } }];
+  if (approved_since) user.driver_verification = { is: { status: "APPROVED", reviewed_at: { gt: approved_since } } };
+
+  return {
+    verification_status: "APPROVED",
+    is_discoverable: true,
+    open_to_work: true,
+    user,
+    ...(driver_type && { driver_type }),
+    ...(licence_class && { licence_classes: { has: licence_class } }),
+    ...(min_trust_score && { trust_score: { gte: min_trust_score } }),
+    // An unknown rate is not an unaffordable one, so a driver without a rate passes every budget.
+    ...((budget_min !== undefined || budget_max !== undefined) && {
+      OR: [{ expected_monthly_rate: null }, { expected_monthly_rate: { ...(budget_min !== undefined && { gte: budget_min }), ...(budget_max !== undefined && { lte: budget_max }) } }],
+    }),
+  };
+};
+
 export class DriverProfileRepository {
   async create(data: Prisma.DriverProfileUncheckedCreateInput) {
     return prisma.driverProfile.create({ data });
@@ -99,53 +146,16 @@ export class DriverProfileRepository {
     });
   }
 
-  async search(params: {
-    page: number;
-    limit: number;
-    driver_type?: $Enums.DriverType;
-    licence_class?: $Enums.LicenceClass;
-    country?: string;
-    state?: string;
-    city?: string;
-    budget_min?: number;
-    budget_max?: number;
-    min_trust_score?: number;
-    search?: string;
-  }) {
-    const { page, limit, driver_type, licence_class, country, state, city, budget_min, budget_max, min_trust_score, search } = params;
-    const skip = (page - 1) * limit;
-
-    const where: Prisma.DriverProfileWhereInput = {
-      verification_status: "APPROVED",
-      is_discoverable: true,
-      open_to_work: true,
-      user: { account_status: "ACTIVE" },
-    };
-
-    if (driver_type) where.driver_type = driver_type;
-    if (licence_class) where.licence_classes = { has: licence_class };
-    if (min_trust_score) where.trust_score = { gte: min_trust_score };
-    if (country) where.user = { ...(where.user as object), country };
-    if (state) where.user = { ...(where.user as object), state_of_residence: state };
-    if (city) where.user = { ...(where.user as object), city: { equals: city, mode: "insensitive" } };
-
-    if (budget_min !== undefined || budget_max !== undefined) {
-      where.OR = [{ expected_monthly_rate: null }, { expected_monthly_rate: { ...(budget_min !== undefined && { gte: budget_min }), ...(budget_max !== undefined && { lte: budget_max }) } }];
-    }
-
-    if (search) {
-      where.user = {
-        ...(where.user as object),
-        OR: [{ first_name: { contains: search, mode: "insensitive" } }, { last_name: { contains: search, mode: "insensitive" } }],
-      };
-    }
+  async search(params: DriverSearchFilters & { page: number; limit: number; sort?: DriverSearchSort }) {
+    const { page, limit, sort = "best", ...filters } = params;
+    const where = driverSearchWhere(filters);
 
     const [drivers, total] = await Promise.all([
       prisma.driverProfile.findMany({
         where,
-        skip,
+        skip: (page - 1) * limit,
         take: limit,
-        orderBy: { trust_score: "desc" },
+        orderBy: SEARCH_ORDER[sort],
         include: {
           user: { select: { id: true, first_name: true, last_name: true, profile_pic: true, country: true, state_of_residence: true, city: true } },
         },
@@ -154,6 +164,33 @@ export class DriverProfileRepository {
     ]);
 
     return { drivers, total };
+  }
+
+  async countMatching(filters: DriverSearchFilters) {
+    return prisma.driverProfile.count({ where: driverSearchWhere(filters) });
+  }
+
+  async findFacetPool(filters: DriverSearchFilters) {
+    return prisma.driverProfile.findMany({
+      where: driverSearchWhere(filters),
+      take: 5000,
+      select: { userId: true, driver_type: true, expected_monthly_rate: true, user: { select: { city: true } } },
+    });
+  }
+
+  async findMatchingIds(filters: DriverSearchFilters) {
+    const rows = await prisma.driverProfile.findMany({ where: driverSearchWhere(filters), take: 5000, select: { userId: true } });
+
+    return rows.map(row => row.userId);
+  }
+
+  async findApprovedSince(filters: DriverSearchFilters, since: Date) {
+    return prisma.driverProfile.findMany({
+      where: driverSearchWhere({ ...filters, approved_since: since }),
+      orderBy: { trust_score: "desc" },
+      take: 50,
+      select: { userId: true, driver_type: true, user: { select: { first_name: true, city: true, state_of_residence: true } } },
+    });
   }
 
   async findMatchPool(params: { places: string[]; driverTypes?: $Enums.DriverType[] }) {

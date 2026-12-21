@@ -4,6 +4,9 @@ import { DriverProfileRepository } from "../../repositories/driver/driverProfile
 import { prisma } from "../../helper/prisma";
 import { ForbiddenError, NotFoundError } from "../../helper/errors";
 import { paginate, parsePagination } from "../../utils/pagination";
+import { SalaryPaymentRepository } from "../../repositories/booking/salaryPayment.repository";
+import { isOverdue } from "../../utils/salarySchedule";
+import type { ClientHiresQuery } from "../../utils/types/hireValidatorSchema";
 import { AttendanceService } from "../booking/attendance.service";
 
 export class ClientHiresService {
@@ -11,13 +14,30 @@ export class ClientHiresService {
   private reviewRepo = new ReviewRepository();
   private driverProfileRepo = new DriverProfileRepository();
   private attendanceService = new AttendanceService();
+  private salaryRepo = new SalaryPaymentRepository();
 
-  async list(clientId: string, query: Record<string, unknown>) {
+  // current_salary reads the rows the salary sweep keeps in step; syncing every row of a list here would cost a write per hire.
+  async list(clientId: string, query: Record<string, unknown>, filters: ClientHiresQuery) {
     const pagination = parsePagination(query);
+    const now = new Date();
 
-    const { bookings, total } = await this.bookingRepo.findActiveHires(clientId, { ...pagination, includeOwed: true });
+    const { bookings, total } = await this.bookingRepo.findActiveHires(clientId, { ...pagination, includeOwed: true, q: filters.q });
 
-    return paginate(await this.attendanceService.todayFor(bookings), total, pagination);
+    const [withToday, salaries] = await Promise.all([this.attendanceService.todayFor(bookings), this.salaryRepo.findCurrentForBookings(bookings.map(booking => booking.id), now)]);
+    const byBooking = new Map(salaries.map(row => [row.bookingId, row]));
+
+    const hires = withToday.map(hire => {
+      const salary = byBooking.get(hire.id);
+
+      return {
+        ...hire,
+        current_salary: salary
+          ? { id: salary.id, status: salary.status, amount_minor: salary.amount_minor, currency: salary.currency, due_at: salary.due_at, period_start: salary.period_start, period_end: salary.period_end, overdue: isOverdue(salary, now) }
+          : null,
+      };
+    });
+
+    return paginate(hires, total, pagination);
   }
 
   async attendance(clientId: string, reference: string, month?: string) {

@@ -165,8 +165,14 @@ export class HireRequestRepository {
     });
   }
 
-  async listForClient(clientId: string, params: { page: number; limit: number; status?: $Enums.HireRequestStatus }) {
-    const where: Prisma.HireRequestWhereInput = { clientId, ...(params.status && { status: params.status }) };
+  async listForClient(clientId: string, params: { page: number; limit: number; status?: $Enums.HireRequestStatus; q?: string }) {
+    const match = params.q ? { contains: params.q, mode: "insensitive" as const } : undefined;
+    const driverMatch = match && { OR: [{ first_name: match }, { last_name: match }] };
+    const where: Prisma.HireRequestWhereInput = {
+      clientId,
+      ...(params.status && { status: params.status }),
+      ...(match && { OR: [{ reference: match }, { driver: driverMatch }, { assignments: { some: { driver: driverMatch } } }] }),
+    };
 
     const [requests, total] = await Promise.all([
       prisma.hireRequest.findMany({
@@ -242,6 +248,26 @@ export class HireRequestRepository {
         invoice: { select: { status: true, total_minor: true, currency: true, proof_rejected_reason: true } },
       },
     });
+  }
+
+  async findLinkedToStaffingRequests(staffingRequestIds: string[]) {
+    if (!staffingRequestIds.length) return [];
+
+    return prisma.hireRequest.findMany({
+      where: { staffingRequestId: { in: staffingRequestIds } },
+      orderBy: { createdAt: "desc" },
+      select: {
+        staffingRequestId: true,
+        reference: true,
+        status: true,
+        driver: { select: { first_name: true, last_name: true } },
+        assignments: { take: 1, orderBy: { createdAt: "asc" }, select: { driver: { select: { first_name: true, last_name: true } } } },
+      },
+    });
+  }
+
+  async countForClientByStatus(clientId: string, statuses: $Enums.HireRequestStatus[]) {
+    return prisma.hireRequest.count({ where: { clientId, status: { in: statuses } } });
   }
 
   async countOpenForClient(clientId: string) {

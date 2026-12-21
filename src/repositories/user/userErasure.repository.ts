@@ -17,6 +17,7 @@ export class UserErasureRepository {
       prisma.driverDocument.deleteMany({ where: { userId } }),
       prisma.courseEnrollment.deleteMany({ where: { userId } }),
       prisma.certification.deleteMany({ where: { userId } }),
+      prisma.driverSearchAlert.deleteMany({ where: { clientId: userId } }),
       // An account a payout went to stays: the payout record has to show where the money was sent.
       prisma.bankAccount.deleteMany({ where: { userId, payouts: { none: {} } } }),
       prisma.wallet.updateMany({ where: { userId }, data: { dva_account_name: null } }),

@@ -18,5 +18,12 @@ export const ticketCommentSchema = z.object({
   is_internal: z.boolean().optional().default(false),
 });
 
+export const ticketListQuerySchema = z.object({
+  status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]).optional(),
+  group: z.enum(["open", "resolved"]).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+
+export type TicketListQuery = z.infer<typeof ticketListQuerySchema>;
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 export type TicketCommentInput = z.infer<typeof ticketCommentSchema>;

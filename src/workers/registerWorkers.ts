@@ -13,6 +13,7 @@ import { sendVerificationApprovedEmail, VerificationApprovedData } from "../util
 import { sendVerificationRejectedEmail, VerificationRejectedData } from "../utils/services/emails/verificationRejectedEmailService";
 import { RequiredDocumentsEmailData, sendRequiredDocumentsEmail } from "../utils/services/emails/requiredDocumentsEmailService";
 import { OnboardingReminderEmailData, sendOnboardingReminderEmail } from "../utils/services/emails/onboardingReminderEmailService";
+import { DriverSearchAlertEmailData, sendDriverSearchAlertEmail } from "../utils/services/emails/driverSearchAlertEmailService";
 import { sendWelcomeEmail, WelcomeEmailData } from "../utils/services/emails/welcomeEmailService";
 import { registerEmailHandler } from "./globalEmailQueueHandler";
 import { JOB_KEY } from "./jobKeys";
@@ -51,4 +52,6 @@ export const initializeEmailHandlers = function () {
   registerEmailHandler(JOB_KEY.REQUIRED_DOCUMENTS, async (data: RequiredDocumentsEmailData) => await sendRequiredDocumentsEmail(data));
 
   registerEmailHandler(JOB_KEY.ONBOARDING_REMINDER, async (data: OnboardingReminderEmailData) => await sendOnboardingReminderEmail(data));
+
+  registerEmailHandler(JOB_KEY.DRIVER_SEARCH_ALERT, async (data: DriverSearchAlertEmailData) => await sendDriverSearchAlertEmail(data));
 };

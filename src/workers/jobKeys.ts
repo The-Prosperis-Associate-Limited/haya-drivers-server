@@ -24,6 +24,7 @@ export const JOB_KEY = {
 
   REQUIRED_DOCUMENTS: "required_documents",
   ONBOARDING_REMINDER: "onboarding_reminder",
+  DRIVER_SEARCH_ALERT: "driver_search_alert",
 } as const;
 
 // Must stay in step with the repeatable definitions in utils/cron-jobs.ts
@@ -38,4 +39,5 @@ export const SCHEDULED_JOB_KEY = {
   PRUNE_ACCOUNT_SIGNALS: "prune_account_signals",
   ENFORCE_REQUIRED_DOCUMENTS: "enforce_required_documents",
   ONBOARDING_REMINDERS: "onboarding_reminders",
+  DRIVER_SEARCH_ALERTS: "driver_search_alerts",
 } as const;

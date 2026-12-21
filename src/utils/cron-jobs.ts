@@ -8,6 +8,7 @@ import { salarySweep } from "../services/scheduled/salarySweep.service";
 import { pruneAccountSignals } from "../services/scheduled/pruneAccountSignals.service";
 import { enforceRequiredDocuments } from "../services/scheduled/enforceRequiredDocuments.service";
 import { onboardingReminders } from "../services/scheduled/onboardingReminders.service";
+import { driverSearchAlerts } from "../services/scheduled/driverSearchAlerts.service";
 import { emailQueue } from "../workers/globalEmailQueueHandler";
 import { SCHEDULED_JOB_KEY } from "../workers/jobKeys";
 
@@ -27,6 +28,7 @@ const SCHEDULED_JOBS: Record<ScheduledJobKey, () => Promise<string>> = {
   [SCHEDULED_JOB_KEY.PRUNE_ACCOUNT_SIGNALS]: pruneAccountSignals,
   [SCHEDULED_JOB_KEY.ENFORCE_REQUIRED_DOCUMENTS]: enforceRequiredDocuments,
   [SCHEDULED_JOB_KEY.ONBOARDING_REMINDERS]: onboardingReminders,
+  [SCHEDULED_JOB_KEY.DRIVER_SEARCH_ALERTS]: driverSearchAlerts,
 };
 
 const SCHEDULE: { key: ScheduledJobKey; pattern: string }[] = [
@@ -40,6 +42,7 @@ const SCHEDULE: { key: ScheduledJobKey; pattern: string }[] = [
   { key: SCHEDULED_JOB_KEY.PRUNE_ACCOUNT_SIGNALS, pattern: "45 3 * * *" },
   { key: SCHEDULED_JOB_KEY.ENFORCE_REQUIRED_DOCUMENTS, pattern: "0 7 * * *" },
   { key: SCHEDULED_JOB_KEY.ONBOARDING_REMINDERS, pattern: "0 9 * * *" },
+  { key: SCHEDULED_JOB_KEY.DRIVER_SEARCH_ALERTS, pattern: "0 8 * * *" },
 ];
 
 export const runScheduledJob = async (jobType: ScheduledJobKey) => {

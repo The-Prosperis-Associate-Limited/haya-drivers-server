@@ -13,6 +13,7 @@ import { VerificationApprovedData } from "../utils/services/emails/verificationA
 import { VerificationRejectedData } from "../utils/services/emails/verificationRejectedEmailService";
 import { RequiredDocumentsEmailData } from "../utils/services/emails/requiredDocumentsEmailService";
 import { OnboardingReminderEmailData } from "../utils/services/emails/onboardingReminderEmailService";
+import { DriverSearchAlertEmailData } from "../utils/services/emails/driverSearchAlertEmailService";
 import { WelcomeEmailData } from "../utils/services/emails/welcomeEmailService";
 import { JOB_KEY } from "./jobKeys";
 
@@ -41,4 +42,5 @@ export type EmailPayloadMap = {
   [JOB_KEY.ADMIN_INVITE]: AdminInviteEmailData;
   [JOB_KEY.REQUIRED_DOCUMENTS]: RequiredDocumentsEmailData;
   [JOB_KEY.ONBOARDING_REMINDER]: OnboardingReminderEmailData;
+  [JOB_KEY.DRIVER_SEARCH_ALERT]: DriverSearchAlertEmailData;
 };

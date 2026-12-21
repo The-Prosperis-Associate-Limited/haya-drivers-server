@@ -12,7 +12,7 @@ export class ClientDashboardService {
   // staffing requests - 0 until driver apply ships, but counted, never assumed.
   async stats(clientId: string) {
     const [activeDrivers, openRequests, requestList] = await Promise.all([
-      this.countActiveDrivers(clientId),
+      this.bookingRepo.countActiveDriversForClient(clientId),
       this.hireRepo.countOpenForClient(clientId),
       prisma.requestApplication.count({
         where: { status: { in: ["APPLIED", "SHORTLISTED"] }, request: { clientId, status: "OPEN" } },
@@ -39,7 +39,7 @@ export class ClientDashboardService {
     const lastMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
 
     const [activeDrivers, onDuty, openCount, hires, openRequests, invoiceDue, recentPayments, spendThisMonth, spendLastMonth, onTime] = await Promise.all([
-      this.countActiveDrivers(clientId),
+      this.bookingRepo.countActiveDriversForClient(clientId),
       this.attendanceService.countOnDutyForClient(clientId),
       this.hireRepo.countOpenForClient(clientId),
       this.bookingRepo.findActiveHires(clientId, { page: 1, limit: 4 }),
@@ -76,15 +76,5 @@ export class ClientDashboardService {
       recent_payments: recentPayments,
       currency: invoiceDue?.invoice?.currency ?? recentPayments[0]?.currency ?? "NGN",
     };
-  }
-
-  private async countActiveDrivers(clientId: string) {
-    const drivers = await prisma.booking.findMany({
-      where: { clientId, status: { in: ["ACCEPTED", "IN_PROGRESS"] }, driverId: { not: null } },
-      select: { driverId: true },
-      distinct: ["driverId"],
-    });
-
-    return drivers.length;
   }
 }

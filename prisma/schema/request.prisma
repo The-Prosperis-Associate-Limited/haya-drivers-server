@@ -41,7 +41,8 @@ model StaffingRequest {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  applications RequestApplication[]
+  applications  RequestApplication[]
+  hire_requests HireRequest[]
 
   @@index([clientId, status, createdAt])
   @@index([status, state, driver_type])
@@ -64,4 +65,22 @@ model RequestApplication {
 
   @@unique([requestId, driverId])
   @@index([requestId, status])
+}
+
+// A saved driver search: the daily sweep tells the client when a newly verified driver matches it.
+model DriverSearchAlert {
+  id String @id @default(cuid())
+
+  clientId String
+  client   User   @relation("ClientDriverSearchAlerts", fields: [clientId], references: [id], onDelete: Cascade)
+
+  driver_type DriverType?
+  state       String?
+  city        String?
+  budget_max  Int? // Minor units (kobo), per month
+
+  last_checked_at DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([clientId])
 }

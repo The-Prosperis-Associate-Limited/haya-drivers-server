@@ -84,6 +84,7 @@ model User {
   wallet            Wallet?
 
   staffing_requests    StaffingRequest[]    @relation("ClientStaffingRequests")
+  driver_search_alerts DriverSearchAlert[]  @relation("ClientDriverSearchAlerts")
   request_applications RequestApplication[] @relation("DriverRequestApplications")
   payouts           Payout[]
   bank_accounts     BankAccount[]

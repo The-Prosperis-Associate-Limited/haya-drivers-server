@@ -116,6 +116,26 @@ export class SalaryPaymentRepository {
     return { disputed, overdue, awaiting };
   }
 
+  async findCurrentForBookings(bookingIds: string[], now: Date) {
+    if (!bookingIds.length) return [];
+
+    return prisma.salaryPayment.findMany({
+      where: { bookingId: { in: bookingIds }, period_start: { lte: now } },
+      orderBy: [{ period_start: "desc" }, { createdAt: "desc" }],
+      distinct: ["bookingId"],
+    });
+  }
+
+  async dueSummaryForClient(clientId: string, dueBy: Date, overdueBefore: Date) {
+    const [due, overdueCount, next] = await Promise.all([
+      prisma.salaryPayment.aggregate({ where: { clientId, status: "DUE", due_at: { lte: dueBy } }, _sum: { amount_minor: true }, _count: { _all: true } }),
+      prisma.salaryPayment.count({ where: { clientId, status: "DUE", due_at: { lt: overdueBefore } } }),
+      prisma.salaryPayment.findFirst({ where: { clientId, status: "DUE" }, orderBy: { due_at: "asc" }, select: { due_at: true } }),
+    ]);
+
+    return { amount_minor: due._sum.amount_minor ?? 0, count: due._count._all, overdue_count: overdueCount, next_due_at: next?.due_at ?? null };
+  }
+
   async countByStatusForClient(clientId: string, status: $Enums.SalaryPaymentStatus, dueBefore?: Date) {
     return prisma.salaryPayment.count({ where: { clientId, status, ...(dueBefore && { due_at: { lt: dueBefore } }) } });
   }

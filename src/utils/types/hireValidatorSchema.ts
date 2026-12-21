@@ -24,6 +24,8 @@ export const createHireRequestSchema = z
     preferred_ethnicity: z.string().trim().max(40).optional(),
     preferred_religion: z.string().trim().max(40).optional(),
     preferred_age_range: z.string().trim().max(20).optional(),
+    // The reference of the posted request this hire fills, when the client hired from its matches.
+    staffing_request: z.string().trim().min(1).max(40).optional(),
   })
   .superRefine((data, ctx) => {
     // A contract's pay and end date both come from its length.
@@ -64,6 +66,10 @@ export const hireRequestListQuerySchema = z.object({
   q: z.string().trim().min(1).max(80).optional(),
 });
 
+export const clientHiresQuerySchema = z.object({
+  q: z.string().trim().min(1).max(80).optional(),
+});
+
 export const invoiceListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -74,6 +80,7 @@ export type CreateHireRequestInput = z.infer<typeof createHireRequestSchema>;
 export type GenerateInvoiceInput = z.infer<typeof generateInvoiceSchema>;
 export type DeclineHireRequestInput = z.infer<typeof declineHireRequestSchema>;
 export type HireRequestListQuery = z.infer<typeof hireRequestListQuerySchema>;
+export type ClientHiresQuery = z.infer<typeof clientHiresQuerySchema>;
 export type SubmitProofInput = z.infer<typeof submitProofSchema>;
 export type RejectProofInput = z.infer<typeof rejectProofSchema>;
 export type AssignDriverInput = z.infer<typeof assignDriverSchema>;

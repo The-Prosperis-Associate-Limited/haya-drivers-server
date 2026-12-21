@@ -2,10 +2,13 @@ import { Response } from "express";
 import { handleErrors } from "../helper/handleErrors";
 import { IUserRequest } from "../interface";
 import { TicketService } from "../services/shared/ticket.service";
-import { createTicketSchema, ticketCommentSchema, updateTicketSchema } from "../utils/types/ticketValidatorSchema";
+import { TicketSummaryService } from "../services/shared/ticketSummary.service";
+import { parsePagination } from "../utils/pagination";
+import { createTicketSchema, ticketCommentSchema, ticketListQuerySchema, updateTicketSchema } from "../utils/types/ticketValidatorSchema";
 
 export class TicketController {
   private ticketService = new TicketService();
+  private summaryService = new TicketSummaryService();
 
   create = async (req: IUserRequest, res: Response) => {
     try {
@@ -21,9 +24,21 @@ export class TicketController {
 
   list = async (req: IUserRequest, res: Response) => {
     try {
-      const result = await this.ticketService.listForUser(req.userId as string, req.query);
+      const query = ticketListQuerySchema.parse(req.query);
+
+      const result = await this.ticketService.listForUser(req.userId as string, query, parsePagination(req.query));
 
       res.status(200).json({ message: "Tickets fetched successfully", ...result });
+    } catch (error) {
+      handleErrors({ res, error });
+    }
+  };
+
+  summary = async (req: IUserRequest, res: Response) => {
+    try {
+      const result = await this.summaryService.forUser(req.userId as string);
+
+      res.status(200).json({ message: "Ticket summary fetched successfully", data: result });
     } catch (error) {
       handleErrors({ res, error });
     }

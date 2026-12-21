@@ -15,4 +15,14 @@ export const createStaffingRequestSchema = z.object({
   preferred_age_range: z.string().trim().max(20).optional(),
 });
 
+export const staffingRequestListSchema = z.object({
+  status: z.enum(["OPEN", "CLOSED"]).optional(),
+});
+
+export const requestMatchesQuerySchema = z.object({
+  sort: z.enum(["best", "rate_low", "rate_high", "experience"]).optional().default("best"),
+});
+
 export type CreateStaffingRequestInput = z.infer<typeof createStaffingRequestSchema>;
+export type StaffingRequestListQuery = z.infer<typeof staffingRequestListSchema>;
+export type RequestMatchesQuery = z.infer<typeof requestMatchesQuerySchema>;

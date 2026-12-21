@@ -165,8 +165,9 @@ export class BookingRepository {
 
   // "Hired staff" is not a table - it is the client's active monthly
   // engagements, with the driver's profile alongside for the roster rows.
-  async findActiveHires(clientId: string, params: { page: number; limit: number; includeOwed?: boolean }) {
-    const { page, limit, includeOwed } = params;
+  async findActiveHires(clientId: string, params: { page: number; limit: number; includeOwed?: boolean; q?: string }) {
+    const { page, limit, includeOwed, q } = params;
+    const match = q ? { contains: q, mode: "insensitive" as const } : undefined;
     const active: Prisma.BookingWhereInput = { status: { in: ["ACCEPTED", "IN_PROGRESS"] } };
     const skip = (page - 1) * limit;
 
@@ -175,6 +176,7 @@ export class BookingRepository {
       engagement_type: { in: ["MONTHLY", "CONTRACT"] },
       // An ended engagement stays listed while it still owes the driver a salary.
       OR: includeOwed ? [active, { status: { in: ["COMPLETED", "CANCELLED"] }, salary_payments: { some: { status: { in: ["DUE", "DISPUTED"] } } } }] : [active],
+      ...(match && { AND: [{ OR: [{ reference: match }, { driver: { OR: [{ first_name: match }, { last_name: match }] } }] }] }),
     };
 
     const include = {
@@ -197,6 +199,28 @@ export class BookingRepository {
     const [bookings, total] = await Promise.all([prisma.booking.findMany({ where, skip, take: limit, orderBy: { starts_at: "desc" }, include }), prisma.booking.count({ where })]);
 
     return { bookings, total };
+  }
+
+  async countActiveDriversForClient(clientId: string) {
+    const drivers = await prisma.booking.findMany({
+      where: { clientId, status: { in: ["ACCEPTED", "IN_PROGRESS"] }, driverId: { not: null } },
+      select: { driverId: true },
+      distinct: ["driverId"],
+    });
+
+    return drivers.length;
+  }
+
+  async countForClientByStatus(clientId: string, status: $Enums.BookingStatus) {
+    return prisma.booking.count({ where: { clientId, status } });
+  }
+
+  async findStartingSoonForClient(clientId: string, now: Date) {
+    const where: Prisma.BookingWhereInput = { clientId, status: "ACCEPTED", starts_at: { gt: now } };
+
+    const [count, next] = await Promise.all([prisma.booking.count({ where }), prisma.booking.findFirst({ where, orderBy: { starts_at: "asc" }, select: { starts_at: true } })]);
+
+    return { count, next_start_at: next?.starts_at ?? null };
   }
 
   async countActiveForDriver(driverId: string) {

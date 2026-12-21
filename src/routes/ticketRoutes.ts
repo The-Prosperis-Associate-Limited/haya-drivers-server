@@ -9,6 +9,7 @@ ticketRouter.use(validateAccessToken);
 
 ticketRouter.post("/", tickets.create);
 ticketRouter.get("/", tickets.list);
+ticketRouter.get("/summary", tickets.summary);
 ticketRouter.get("/:id", tickets.get);
 ticketRouter.post("/:id/comments", tickets.comment);
 

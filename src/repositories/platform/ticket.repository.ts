@@ -1,6 +1,13 @@
 import type { $Enums, Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../helper/prisma";
 
+const LAST_PUBLIC_COMMENT = {
+  where: { is_internal: false },
+  orderBy: { createdAt: "desc" },
+  take: 1,
+  select: { message: true, createdAt: true, author: { select: { first_name: true, role: true } } },
+} satisfies Prisma.Ticket$commentsArgs;
+
 export class TicketRepository {
   async create(data: Prisma.TicketUncheckedCreateInput) {
     return prisma.ticket.create({ data });
@@ -38,14 +45,18 @@ export class TicketRepository {
     return prisma.ticket.update({ where: { id }, data });
   }
 
-  async findForCreator(creatorId: string, params: { page: number; limit: number; status?: $Enums.TicketStatus }) {
-    const { page, limit, status } = params;
+  async findForCreator(creatorId: string, params: { page: number; limit: number; statuses?: $Enums.TicketStatus[]; q?: string }) {
+    const { page, limit, statuses, q } = params;
     const skip = (page - 1) * limit;
 
-    const where: Prisma.TicketWhereInput = { creatorId, ...(status && { status }) };
+    const where: Prisma.TicketWhereInput = {
+      creatorId,
+      ...(statuses && { status: { in: statuses } }),
+      ...(q && { OR: [{ subject: { contains: q, mode: "insensitive" } }, { reference: { contains: q, mode: "insensitive" } }] }),
+    };
 
     const [tickets, total] = await Promise.all([
-      prisma.ticket.findMany({ where, skip, take: limit, orderBy: { createdAt: "desc" } }),
+      prisma.ticket.findMany({ where, skip, take: limit, orderBy: { createdAt: "desc" }, include: { comments: LAST_PUBLIC_COMMENT } }),
       prisma.ticket.count({ where }),
     ]);
 
@@ -74,6 +85,13 @@ export class TicketRepository {
     ]);
 
     return { tickets, total };
+  }
+
+  async findSummaryRows(creatorId: string) {
+    return prisma.ticket.findMany({
+      where: { creatorId },
+      select: { status: true, createdAt: true, resolved_at: true, comments: LAST_PUBLIC_COMMENT },
+    });
   }
 
   async addComment(data: Prisma.TicketCommentUncheckedCreateInput) {
